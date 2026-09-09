@@ -1,45 +1,31 @@
 # 插件市场 / 收录指南
 
-插件要出现在各「插件市场」里，需要被对应市场的数据源收录。本插件的更新机制（`update.json` + GitHub Release 资产）已按 Zotero 标准配置好，市场收录只与元数据有关。
+## Zotero 中文社区市场（客户端「插件市场」的数据源）
 
-## 1. Zotero 中文社区插件市场（客户端截图里的「插件市场」）
+> 注意：旧的 `zotero-chinese/zotero-plugins` 仓库已冻结、不再接收新插件投稿；
+> 市场数据现在由 `syt2/zotero-addons-scraper` 自动构建。
 
-客户端里的「插件市场」默认数据源是 **zotero-chinese** 社区维护的插件索引：
+收录方式（已于 v1.0.0 发布时完成，PR: https://github.com/syt2/zotero-addons-scraper/pull/231 ）：
 
-- 索引仓库：<https://github.com/zotero-chinese/plugins>
-- 收录列表：<https://zotero-chinese.com/plugins/>
-- 投稿方式：向上述仓库提交 PR（修改 `plugins.json`），或按仓库模板提 issue
+1. Fork <https://github.com/syt2/zotero-addons-scraper>
+2. 在 `addons/` 目录新增文件 `wuok0618@zotero-sidemark`，内容（可选 tags，最多两个）：
 
-`plugins.json` 条目模板（以仓库当时的 schema 为准）：
+   ```json
+   {"tags": ["notes", "reader"]}
+   ```
 
-```json
-{
-  "name": "SideMark for Zotero",
-  "repo": "wuok0618/zotero-sidemark",
-  "description": "在条目面板与 PDF 阅读器侧边栏直接阅读、编辑关联的 Markdown 文献笔记：GFM 表格、KaTeX 公式、Mermaid 图表、代码高亮。笔记为磁盘上的纯 .md 文件，Obsidian 与 AI 工具友好。",
-  "author": "wuok",
-  "tags": ["notes", "reader"]
-}
-```
+3. 向上游仓库发起 PR，机器人会自动抓取本仓库的 Release 信息并入库
 
-说明：
+上架后：Zotero 插件市场「选择源」为自动/scraper 时即可搜索到 SideMark。
 
-- `repo` 指向 GitHub 仓库即可；市场会自动抓取 Release 的最新 xpi、star 数与发布时间
-- `tags` 从市场现有标签集合里选：`notes`、`reader` 与本插件最匹配
-- 前提：仓库为 public，且已有带 `.xpi` 资产的 Release（即完成 `publish.sh` 之后）
+## Zotero 官方插件页（zotero.org/plugins）
 
-## 2. Zotero 官方插件页（zotero.org/plugins）
+社区推荐 + 官方审核：在 Zotero 论坛 <https://forums.zotero.org> 发帖介绍插件，
+或向官方索引仓库 <https://github.com/zotero/zotero-plugins> 提交 PR。
 
-官方插件页采取社区推荐 + 官方审核：
-
-1. 在 Zotero 论坛 <https://forums.zotero.org> 发帖介绍插件（类别选一般讨论/开发者）
-2. 或通过仓库 <https://github.com/zotero/zotero-plugins>（官方插件索引的数据源）提交 PR 修改 `plugins.json`
-
-## 3. 更新推送（无需市场参与）
-
-任何新版本发布后：
+## 版本更新（无需市场参与）
 
 1. 更新 `manifest.json` 的 `version`
 2. `python build.py`
-3. `bash publish.sh v<新版本>`（同时更新 `update.json` 增加一条新版本记录并提交）
-4. 已安装用户会通过 Zotero 自动更新收到提示；市场用户通过市场更新
+3. `bash publish.sh v<新版本>`，并同步在 `update.json` 追加新版本记录
+4. 已安装用户通过 Zotero 自动更新收到提示
