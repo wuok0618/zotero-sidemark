@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<!-- Host page for mermaid rendering. Loaded into a hidden chrome iframe so
+     mermaid runs in a real HTML document with its own <script> scope — no
+     loadSubScript into content windows (blocked by newer Gecko builds). -->
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+	<meta charset="utf-8" />
+	<title>mdn mermaid host</title>
+	<script type="text/javascript" src="vendor/mermaid.min.js" />
+</head>
+<body>
+	<div id="mdn-host" style="width:900px;height:900px;"></div>
+</body>
+</html>

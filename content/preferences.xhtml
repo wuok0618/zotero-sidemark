@@ -1,0 +1,46 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="chrome://global/skin/" type="text/css"?>
+<vbox xmlns="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul"
+      xmlns:html="http://www.w3.org/1999/xhtml"
+      id="mdnotes-prefs-root"
+      onload="MDNotesPrefs.init()">
+  <script src="chrome://mdnotes/content/preferences.js"/>
+  <html:style>
+    .mdn-hint { font-size: 11px; color: gray; margin: 2px 0 6px 0.6em; }
+    .mdn-pref-row { margin: 4px 0; }
+    groupbox { margin-bottom: 10px; }
+  </html:style>
+
+  <groupbox>
+    <label><html:h2 id="mdn-pref-general"></html:h2></label>
+
+    <hbox align="center" class="mdn-pref-row">
+      <label id="mdn-pref-folder-label" style="width: 14em"></label>
+      <html:input id="mdn-pref-folder" type="text" flex="1" style="flex: 1"/>
+      <button id="mdn-pref-folder-browse"></button>
+    </hbox>
+    <label id="mdn-pref-folder-hint" class="mdn-hint"></label>
+
+    <hbox align="center" class="mdn-pref-row">
+      <label id="mdn-pref-filename-label" style="width: 14em"></label>
+      <html:input id="mdn-pref-filename" type="text" flex="1" style="flex: 1"/>
+    </hbox>
+    <label id="mdn-pref-filename-hint" class="mdn-hint"></label>
+
+    <checkbox id="mdn-pref-split"/>
+  </groupbox>
+
+  <groupbox>
+    <label><html:h2 id="mdn-pref-editor"></html:h2></label>
+    <hbox align="center" class="mdn-pref-row">
+      <label id="mdn-pref-fontsize-label" style="width: 14em"></label>
+      <html:input id="mdn-pref-fontsize" type="number" min="9" max="24" style="width: 5em"/>
+    </hbox>
+  </groupbox>
+
+  <groupbox>
+    <label><html:h2 id="mdn-pref-template"></html:h2></label>
+    <label id="mdn-pref-template-hint" class="mdn-hint"></label>
+    <html:textarea id="mdn-pref-notetemplate" rows="14" style="font-family: monospace; width: 100%"/>
+  </groupbox>
+</vbox>

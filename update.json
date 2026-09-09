@@ -1,0 +1,14 @@
+{
+	"addons": {
+		"md-notes@wuok.dev": [
+			{
+				"updates": [
+					{
+						"version": "1.0.0",
+						"update_link": "https://github.com/wuok0618/zotero-sidemark/releases/download/v1.0.0/sidemark-1.0.0.xpi"
+					}
+				]
+			}
+		]
+	}
+}
