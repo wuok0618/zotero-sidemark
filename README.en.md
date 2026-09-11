@@ -9,7 +9,7 @@ Read and edit Markdown research notes linked to your Zotero items right inside t
 
 A Zotero 7 / 8 / 9 / 10 plugin (bootstrapped, no framework dependencies).
 
-![SideMark: PDF and Markdown notes side by side](screenshots/sidemark-reader.png)
+![SideMark: PDF and Markdown notes side by side](screenshots/sidemark-note-pane.png)
 *Left: the paper PDF; right: the linked Markdown note rendered by SideMark (properties table, body, Mermaid flowchart)*
 
 ## Features
@@ -70,6 +70,24 @@ node --check content/core.js   # optional syntax check
 Layout: `bootstrap.js` (entry / lifecycle), `content/core.js` (panels & note management), `content/renderer.js` (Markdown / Mermaid rendering pipeline), `content/vendor/` (bundled marked, KaTeX, highlight.js, mermaid), `locale/` (strings), `prefs.js`, `build.py` (packaging).
 
 Release flow: bump the version in `manifest.json` → `python build.py` → create a GitHub Release tagged `v<version>` with the xpi attached (`update.json` points at the release asset, so existing users get the update automatically).
+
+## Changelog
+
+### 1.0.1 (current)
+
+- Added "MinerU: convert this PDF to MD note" — MinerU online API integration; design references [Mktero](https://github.com/tenglvjun/mktero) (MIT License)
+- Added "Translate note" — LLM translation into Chinese or bilingual via any OpenAI-compatible endpoint
+- Added "AI deep-read" — structured Chinese deep-read report with a Mermaid mindmap
+- Added a settings pane: MinerU / LLM API configuration (Settings → SideMark)
+
+### 1.0.0
+
+- Initial public release: Markdown note reading / editing / management
+
+## Acknowledgments
+
+- [Mktero](https://github.com/tenglvjun/mktero) (MIT License) — the MinerU online integration's API design references this project
+- Bundled libraries: [marked](https://github.com/markedjs/marked), [KaTeX](https://github.com/KaTeX/KaTeX), [highlight.js](https://github.com/highlightjs/highlight.js), [mermaid](https://github.com/mermaid-js/mermaid)
 
 ## License
 

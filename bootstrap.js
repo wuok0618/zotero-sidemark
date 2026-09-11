@@ -64,6 +64,7 @@ function loadIntoWindow(win) {
 		Services.scriptloader.loadSubScript(rootURI + 'content/vendor/highlight.min.js', win);
 		Services.scriptloader.loadSubScript(rootURI + 'content/renderer.js', win);
 		Services.scriptloader.loadSubScript(rootURI + 'content/core.js', win);
+		Services.scriptloader.loadSubScript(rootURI + 'content/ai.js', win);
 		win.MDNotesCore.onWindowLoaded && win.MDNotesCore.onWindowLoaded();
 
 		// inject stylesheets at the window level so both the item-pane section
@@ -181,7 +182,9 @@ function registerPrefs(rootURI) {
 	const isZh = (Zotero.locale || 'en').toLowerCase().startsWith('zh');
 	Zotero.PreferencePanes.register({
 		pluginID: MDNotesAddon.id,
+		id: 'sidemark-preferences',
 		src: rootURI + 'content/preferences.xhtml',
+		scripts: [rootURI + 'content/preferences.js'],
 		label: 'SideMark',
 		image: rootURI + 'content/icons/mdnotes-48.png'
 	});

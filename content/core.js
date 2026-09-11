@@ -57,6 +57,7 @@
 		saveBtn: '保存',
 		saveTitle: '保存修改（Ctrl+S）',
 		noChanges: '没有需要保存的修改',
+		aiTitle: 'AI：MinerU 转换 PDF / 翻译 / 精读',
 		reload: '从磁盘重新加载',
 		detach: '移除关联（不删除文件）',
 		empty: '尚无关联的 Markdown 笔记',
@@ -90,6 +91,7 @@
 		saveBtn: 'Save',
 		saveTitle: 'Save changes (Ctrl+S)',
 		noChanges: 'No unsaved changes',
+		aiTitle: 'AI: MinerU PDF conversion / translate / deep read',
 		reload: 'Reload from disk',
 		detach: 'Unlink (keep the file)',
 		empty: 'No Markdown note linked yet',
@@ -364,6 +366,9 @@
 		btnEdit.dataset.mdnAct = 'mode-edit';
 		const btnSave = h(doc, 'button', 'mdn-act-save');
 		btnSave.dataset.mdnAct = 'save';
+		const btnAI = h(doc, 'button', 'mdn-act-ai');
+		btnAI.dataset.mdnAct = 'ai-menu';
+		btnAI.textContent = 'AI';
 		const title = h(doc, 'span', 'mdn-title');
 		const btnReload = h(doc, 'button', 'mdn-mini mdn-act-reload');
 		btnReload.dataset.mdnAct = 'reload';
@@ -371,7 +376,7 @@
 		const btnLocalize = h(doc, 'button', 'mdn-mini mdn-act-localize');
 		btnLocalize.dataset.mdnAct = 'localize';
 		btnLocalize.textContent = '\u2913';
-		toolbar.append(btnRead, btnEdit, btnSave, title, btnReload, btnLocalize);
+		toolbar.append(btnRead, btnEdit, btnSave, btnAI, title, btnReload, btnLocalize);
 		if (kind === 'reader') {
 			// create / link right in the toolbar (the empty state is no longer
 			// reachable once notes exist)
@@ -436,6 +441,7 @@
 			btnEdit: q('.mdn-mode-edit'),
 			btnReload: q('.mdn-act-reload'),
 			btnSave: q('.mdn-act-save'),
+			btnAI: q('.mdn-act-ai'),
 			btnNew: q('.mdn-act-new'),
 			btnAttach: q('.mdn-act-attach'),
 			btnLocalize: q('.mdn-act-localize')
@@ -451,6 +457,7 @@
 		e.btnReload.title = STR.reload;
 		e.btnSave.textContent = STR.saveBtn;
 		e.btnSave.title = STR.saveTitle;
+		if (e.btnAI) e.btnAI.title = STR.aiTitle;
 		if (e.btnNew) e.btnNew.title = STR.newNote;
 		if (e.btnAttach) e.btnAttach.title = STR.attach;
 		if (e.btnLocalize) e.btnLocalize.title = STR.localize;
@@ -1178,6 +1185,10 @@
 			else if (act === 'close-pane') {
 				closeReaderPane(inst.tabID, true);
 			}
+			else if (act === 'ai-menu') {
+				if (window.MDNotesAI) window.MDNotesAI.toggleMenu(inst, btn);
+				else updateStatus(inst, '[AI] 模块未加载');
+			}
 		}
 		catch (e) {
 			logError('action "' + act + '" failed', e);
@@ -1655,7 +1666,11 @@
 		getFolder,
 		renderTemplate,
 		ensureReaderPane,
-		closeReaderPane
+		closeReaderPane,
+		// internals used by ai.js
+		_attachNote: attachNote,
+		_setStatus: (inst, msg) => updateStatus(inst, msg),
+		_openNote: (inst, ref) => openNote(inst, ref)
 	}, hooks);
 
 	/* one-shot mermaid pipeline self-test, 5s after window load: exercises

@@ -1,46 +1,80 @@
-<?xml version="1.0"?>
-<?xml-stylesheet href="chrome://global/skin/" type="text/css"?>
-<vbox xmlns="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul"
-      xmlns:html="http://www.w3.org/1999/xhtml"
-      id="mdnotes-prefs-root"
-      onload="MDNotesPrefs.init()">
-  <script src="chrome://mdnotes/content/preferences.js"/>
-  <html:style>
-    .mdn-hint { font-size: 11px; color: gray; margin: 2px 0 6px 0.6em; }
-    .mdn-pref-row { margin: 4px 0; }
-    groupbox { margin-bottom: 10px; }
-  </html:style>
+<vbox id="sidemark-preferences-pane"
+      class="main-section"
+      xmlns:html="http://www.w3.org/1999/xhtml">
 
   <groupbox>
-    <label><html:h2 id="mdn-pref-general"></html:h2></label>
+    <label><html:h2 id="mdn-pref-h-general">通用</html:h2></label>
 
-    <hbox align="center" class="mdn-pref-row">
-      <label id="mdn-pref-folder-label" style="width: 14em"></label>
-      <html:input id="mdn-pref-folder" type="text" flex="1" style="flex: 1"/>
-      <button id="mdn-pref-folder-browse"></button>
+    <hbox align="center">
+      <label id="mdn-pref-l-folder" value="笔记文件夹" style="width: 14em"/>
+      <html:input id="mdn-pref-folder" type="text" style="flex: 1"
+                  preference="extensions.zotero.mdnotes.folder"/>
+      <button id="mdn-pref-folder-browse" label="浏览…"/>
     </hbox>
-    <label id="mdn-pref-folder-hint" class="mdn-hint"></label>
+    <description id="mdn-pref-hint-folder">留空则使用 Zotero 数据目录下的 MdNotes 文件夹。可指向 Obsidian vault 子目录。</description>
 
-    <hbox align="center" class="mdn-pref-row">
-      <label id="mdn-pref-filename-label" style="width: 14em"></label>
-      <html:input id="mdn-pref-filename" type="text" flex="1" style="flex: 1"/>
+    <hbox align="center">
+      <label id="mdn-pref-l-filename" value="文件名模板" style="width: 14em"/>
+      <html:input id="mdn-pref-filename" type="text" style="flex: 1"
+                  preference="extensions.zotero.mdnotes.filenameTemplate"/>
     </hbox>
-    <label id="mdn-pref-filename-hint" class="mdn-hint"></label>
+    <description>{{title}} {{year}} {{citekey}} {{itemKey}}</description>
 
-    <checkbox id="mdn-pref-split"/>
+    <checkbox id="mdn-pref-split" label="编辑时显示分屏实时预览"
+              preference="extensions.zotero.mdnotes.splitPreview"/>
   </groupbox>
 
   <groupbox>
-    <label><html:h2 id="mdn-pref-editor"></html:h2></label>
-    <hbox align="center" class="mdn-pref-row">
-      <label id="mdn-pref-fontsize-label" style="width: 14em"></label>
-      <html:input id="mdn-pref-fontsize" type="number" min="9" max="24" style="width: 5em"/>
+    <label><html:h2 id="mdn-pref-h-editor">编辑器</html:h2></label>
+    <hbox align="center">
+      <label id="mdn-pref-l-fontsize" value="字号 (px)" style="width: 14em"/>
+      <html:input id="mdn-pref-fontsize" type="number" min="9" max="24" style="width: 5em"
+                  preference="extensions.zotero.mdnotes.fontSize"/>
     </hbox>
   </groupbox>
 
   <groupbox>
-    <label><html:h2 id="mdn-pref-template"></html:h2></label>
-    <label id="mdn-pref-template-hint" class="mdn-hint"></label>
-    <html:textarea id="mdn-pref-notetemplate" rows="14" style="font-family: monospace; width: 100%"/>
+    <label><html:h2 id="mdn-pref-h-mineru">MinerU</html:h2></label>
+    <description id="mdn-pref-hint-mineru">「MinerU：将本文 PDF 转为 MD 笔记」功能需要。API Key 在 mineru.net 免费申请。</description>
+
+    <hbox align="center">
+      <label id="mdn-pref-l-minerukey" value="MinerU API Key" style="width: 14em"/>
+      <html:input id="mdn-pref-minerukey" type="password" style="flex: 1"
+                  preference="extensions.zotero.mdnotes.mineruApiKey"/>
+    </hbox>
+    <description>未配置时该功能不触发，并在点击后提示前往此处填写。密钥仅保存在当前 Zotero 配置文件中，不会同步。</description>
+  </groupbox>
+
+  <groupbox>
+    <label><html:h2 id="mdn-pref-h-ai">AI（翻译 / 精读）</html:h2></label>
+    <description id="mdn-pref-hint-ai">「翻译当前笔记」与「AI 精读」功能需要。使用 OpenAI 兼容接口（DeepSeek / OpenAI / 本地模型均可）。</description>
+
+    <hbox align="center">
+      <label id="mdn-pref-l-aibase" value="LLM API Base" style="width: 14em"/>
+      <html:input id="mdn-pref-aibase" type="text" style="flex: 1"
+                  preference="extensions.zotero.mdnotes.aiApiBase"/>
+    </hbox>
+    <description id="mdn-pref-hint-aibase">如 https://api.deepseek.com 。留空时默认使用 DeepSeek。</description>
+
+    <hbox align="center">
+      <label id="mdn-pref-l-aimodel" value="LLM 模型" style="width: 14em"/>
+      <html:input id="mdn-pref-aimodel" type="text" style="flex: 1"
+                  preference="extensions.zotero.mdnotes.aiModel"/>
+    </hbox>
+    <description id="mdn-pref-hint-aimodel">如 deepseek-chat / gpt-4o-mini</description>
+
+    <hbox align="center">
+      <label id="mdn-pref-l-aikey" value="LLM API Key" style="width: 14em"/>
+      <html:input id="mdn-pref-aikey" type="password" style="flex: 1"
+                  preference="extensions.zotero.mdnotes.aiApiKey"/>
+    </hbox>
+    <description id="mdn-pref-hint-aikey">未配置时翻译与精读功能不触发，并在点击后提示前往此处填写。</description>
+  </groupbox>
+
+  <groupbox>
+    <label><html:h2 id="mdn-pref-h-template">新笔记模板</html:h2></label>
+    <description>{{title}} {{creators}} {{year}} {{citekey}} {{doi}} {{itemKey}} {{selectLink}} {{date}}</description>
+    <html:textarea id="mdn-pref-notetemplate" rows="12" style="font-family: monospace; width: 100%"
+                   preference="extensions.zotero.mdnotes.noteTemplate"/>
   </groupbox>
 </vbox>

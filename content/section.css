@@ -153,8 +153,14 @@
 	border-radius: 0;
 }
 
-/* 保存 continues the 阅读/编辑 group as its right segment (same size/border) */
+/* 保存 + AI continue the 阅读/编辑 group (same size/border);
+   .dirty on save marks unsaved edits (set from updateStatus) */
 .mdn-toolbar .mdn-act-save {
+	border-radius: 0;
+	margin-right: -1px;
+}
+
+.mdn-toolbar .mdn-act-ai {
 	border-radius: 0 var(--mdn-radius) var(--mdn-radius) 0;
 }
 

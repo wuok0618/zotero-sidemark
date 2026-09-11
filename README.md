@@ -9,7 +9,7 @@
 
 一个 Zotero 7 / 8 / 9 / 10 插件（bootstrap，无框架依赖）。
 
-![SideMark：PDF 与 Markdown 笔记同屏阅读](screenshots/sidemark-reader.png)
+![SideMark：PDF 与 Markdown 笔记同屏阅读](screenshots/sidemark-note-pane.png)
 *左：论文 PDF；右：SideMark 渲染的关联 Markdown 笔记（属性表、正文、Mermaid 流程图）*
 
 ## 功能
@@ -70,6 +70,25 @@ node --check content/core.js   # 可选：语法检查
 目录结构：`bootstrap.js`（入口/生命周期）、`content/core.js`（面板与笔记管理）、`content/renderer.js`（Markdown/Mermaid 渲染管线）、`content/vendor/`（marked、KaTeX、highlight.js、mermaid 本地打包）、`locale/`（中英文案）、`prefs.js`、`build.py`（打包脚本）。
 
 发布流程：更新 `manifest.json` 版本号 → `python build.py` → 以 `v<version>` 为 tag 创建 GitHub Release 并附上 xpi（`update.json` 指向 Release 资产，老用户会自动收到更新提示）。
+
+## 更新记录
+
+### 1.0.1（当前）
+
+- 新增「MinerU：将本文 PDF 转为 MD 笔记」：调用 MinerU 在线解析接口，产出带图片的 Markdown 并挂载到条目下。该功能的接口调用设计参考了 [Mktero](https://github.com/tenglvjun/mktero)（MIT License）
+- 新增「翻译当前笔记」：调用 LLM 将笔记译为中文或中英对照（OpenAI 兼容接口，DeepSeek / OpenAI / 本地模型均可）
+- 新增「AI 精读」：基于笔记全文生成结构化中文精读报告（含思维图）
+- 新增设置面板：MinerU 与 LLM 的 API 配置（设置 → SideMark）
+- 新增：编辑/保存按钮组、手动保存、关闭面板自动保存、AI 入口按钮
+
+### 1.0.0
+
+- 首个公开版本：Markdown 笔记阅读 / 编辑 / 管理（详见功能列表）
+
+## 致谢
+
+- [Mktero](https://github.com/tenglvjun/mktero)（MIT License）—— 本插件的 MinerU 在线转换集成在接口调用设计上参考了该项目
+- 内置的第三方库：[marked](https://github.com/markedjs/marked)、[KaTeX](https://github.com/KaTeX/KaTeX)、[highlight.js](https://github.com/highlightjs/highlight.js)、[mermaid](https://github.com/mermaid-js/mermaid)
 
 ## 许可
 

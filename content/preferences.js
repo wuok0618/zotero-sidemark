@@ -1,79 +1,100 @@
-/* SideMark — preferences pane logic */
-/* global Zotero, Services, Cc, Ci, MDNotesPrefs */
+/* SideMark — preferences pane enhancements.
+ *
+ * Labels are hard-coded (Chinese) in preferences.xhtml so the pane always
+ * renders even if this script fails to load; values are bound declaratively
+ * via the `preference` attribute, which Zotero activates on insertion
+ * (Zotero.PreferencePanes docs: the src is loaded as an XHTML *fragment*
+ * with XUL as the default namespace — no XML declaration / PIs allowed).
+ *
+ * This script only adds: English labels on non-Chinese locales, and the
+ * folder browse button.
+ */
 var MDNotesPrefs = {
-	_p: 'extensions.zotero.mdnotes.',
+	EN: {
+		'mdn-pref-h-general': 'General',
+		'mdn-pref-h-editor': 'Editor',
+		'mdn-pref-h-mineru': 'MinerU',
+		'mdn-pref-h-ai': 'AI (translation & deep-read)',
+		'mdn-pref-h-template': 'New note template',
+		'mdn-pref-l-folder': 'Notes folder',
+		'mdn-pref-l-filename': 'Filename template',
+		'mdn-pref-l-fontsize': 'Font size (px)',
+		'mdn-pref-l-minerukey': 'MinerU API Key',
+		'mdn-pref-l-aibase': 'LLM API Base',
+		'mdn-pref-l-aimodel': 'LLM model',
+		'mdn-pref-l-aikey': 'LLM API Key',
+		'mdn-pref-hint-folder': 'Leave empty to use <Zotero data dir>/MdNotes. May point into an Obsidian vault.',
+		'mdn-pref-hint-mineru': 'Required for the "MinerU: convert this PDF to MD note" action. Get a key at mineru.net.',
+		'mdn-pref-hint-ai': 'Required for "Translate note" and "AI deep-read". Any OpenAI-compatible endpoint works (DeepSeek / OpenAI / local models).',
+		'mdn-pref-hint-aibase': 'e.g. https://api.deepseek.com — defaults to DeepSeek when left empty.',
+		'mdn-pref-hint-aimodel': 'e.g. deepseek-chat / gpt-4o-mini',
+		'mdn-pref-hint-aikey': 'The actions stay disabled until configured; you will be prompted to fill this in.',
+		'mdn-pref-split': 'Show split live preview while editing',
+		'mdn-pref-browse': 'Browse…'
+	},
 
-	get _zh() {
+	isZh() {
 		return (Zotero.locale || 'en').toLowerCase().startsWith('zh');
 	},
 
-	getStr(name, fallback) {
-		try { return Services.prefs.getStringPref(this._p + name, fallback || ''); }
-		catch (e) { return fallback || ''; }
-	},
-	setStr(name, value) {
-		Services.prefs.setStringPref(this._p + name, String(value));
-	},
-	getBool(name, fallback) {
-		try { return Services.prefs.getBoolPref(this._p + name, fallback); }
-		catch (e) { return fallback; }
-	},
-	setBool(name, value) {
-		Services.prefs.setBoolPref(this._p + name, !!value);
-	},
-	getInt(name, fallback) {
-		try { return Services.prefs.getIntPref(this._p + name, fallback); }
-		catch (e) { return fallback; }
-	},
-	setInt(name, value) {
-		Services.prefs.setIntPref(this._p + name, parseInt(value, 10) || fallback || 0);
+	applyLocale() {
+		if (this.isZh()) return;
+		for (const [id, text] of Object.entries(this.EN)) {
+			const el = document.getElementById(id);
+			if (!el) continue;
+			if (el.tagName === 'label' || el.tagName === 'checkbox' || el.tagName === 'button') {
+				el.setAttribute('value', text);
+				el.setAttribute('label', text);
+			}
+			else {
+				el.textContent = text;
+			}
+		}
 	},
 
 	init() {
-		const zh = this._zh;
-		const $ = (id) => document.getElementById(id);
-		$('mdn-pref-general').textContent = zh ? '通用' : 'General';
-		$('mdn-pref-folder-label').textContent = zh ? '笔记文件夹' : 'Notes folder';
-		$('mdn-pref-folder-browse').label = zh ? '浏览…' : 'Browse…';
-		$('mdn-pref-folder-hint').className = 'mdn-hint';
-		$('mdn-pref-folder-hint').textContent = zh
-			? '留空则使用 Zotero 数据目录下的 MdNotes 文件夹。可指向 Obsidian vault 子目录。'
-			: 'Leave empty to use <Zotero data dir>/MdNotes. May point into an Obsidian vault.';
-		$('mdn-pref-filename-label').textContent = zh ? '文件名模板' : 'Filename template';
-		$('mdn-pref-filename-hint').textContent = '{{title}} {{year}} {{citekey}} {{itemKey}}';
-		$('mdn-pref-split').label = zh ? '编辑时显示分屏实时预览' : 'Show split live preview while editing';
-		$('mdn-pref-editor').textContent = zh ? '编辑器' : 'Editor';
-		$('mdn-pref-fontsize-label').textContent = zh ? '字号 (px)' : 'Font size (px)';
-		$('mdn-pref-template').textContent = zh ? '新笔记模板' : 'New note template';
-		$('mdn-pref-template-hint').textContent =
-			'{{title}} {{creators}} {{year}} {{citekey}} {{doi}} {{itemKey}} {{selectLink}} {{date}}';
-
-		const folder = $('mdn-pref-folder');
-		const filename = $('mdn-pref-filename');
-		const split = $('mdn-pref-split');
-		const fontSize = $('mdn-pref-fontsize');
-		const noteTemplate = $('mdn-pref-notetemplate');
-
-		folder.value = this.getStr('folder', '');
-		filename.value = this.getStr('filenameTemplate', '{{title}}.md');
-		split.checked = this.getBool('splitPreview', true);
-		fontSize.value = this.getInt('fontSize', 12);
-		noteTemplate.value = this.getStr('noteTemplate', '');
-
-		folder.addEventListener('change', () => this.setStr('folder', folder.value.trim()));
-		filename.addEventListener('change', () => this.setStr('filenameTemplate', filename.value));
-		split.addEventListener('command', () => this.setBool('splitPreview', split.checked));
-		fontSize.addEventListener('change', () => this.setInt('fontSize', fontSize.value));
-		noteTemplate.addEventListener('change', () => this.setStr('noteTemplate', noteTemplate.value));
-
-		$('mdn-pref-folder-browse').addEventListener('command', async () => {
+		this.applyLocale();
+		const browse = document.getElementById('mdn-pref-folder-browse');
+		const folder = document.getElementById('mdn-pref-folder');
+		if (!browse || !folder) return;
+		browse.addEventListener('command', async () => {
+			const Cc = Components.classes, Ci = Components.interfaces;
 			const fp = Cc['@mozilla.org/filepicker;1'].createInstance(Ci.nsIFilePicker);
-			fp.init(window, zh ? '选择笔记文件夹' : 'Choose notes folder', Ci.nsIFilePicker.modeGetFolder);
-			const result = await new Promise((resolve) => fp.open((res) => resolve(res)));
-			if (result === Ci.nsIFilePicker.returnOK && fp.file) {
+			fp.init(window, this.isZh() ? '选择笔记文件夹' : 'Choose notes folder', Ci.nsIFilePicker.modeGetFolder);
+			const res = await new Promise((resolve) => fp.open((r) => resolve(r)));
+			if (res === Ci.nsIFilePicker.returnOK && fp.file) {
 				folder.value = fp.file.path;
-				this.setStr('folder', fp.file.path);
+				folder.setAttribute('preference', 'extensions.zotero.mdnotes.folder');
+				try {
+					Zotero.Prefs.set('extensions.zotero.mdnotes.folder', fp.file.path, true);
+				}
+				catch (e) { /* the bound preference observer may also write it */ }
 			}
 		});
 	}
 };
+
+function __mdnPrefsLog(msg) {
+	// visible via Zotero's debug output / error console — proves the pane
+	// document parsed and its scripts ran
+	try {
+		Zotero.logError('[SideMark prefs] ' + msg);
+	}
+	catch (e) { /* logging must never throw */ }
+}
+
+try {
+	const pane = document.getElementById('sidemark-preferences-pane');
+	const bound = document.querySelectorAll('[preference]').length;
+	__mdnPrefsLog('script loaded; pane element=' + !!pane + '; bound inputs=' + bound);
+}
+catch (e) {
+	__mdnPrefsLog('probe failed: ' + (e && e.message || e));
+}
+
+if (document.readyState === 'loading') {
+	document.addEventListener('DOMContentLoaded', () => { MDNotesPrefs.init(); __mdnPrefsLog('init via DOMContentLoaded'); }, { once: true });
+}
+else {
+	setTimeout(() => { MDNotesPrefs.init(); __mdnPrefsLog('init via timeout'); }, 0);
+}
