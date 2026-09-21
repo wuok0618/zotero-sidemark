@@ -300,24 +300,64 @@
 		return mdPath;
 	}
 
+	/* ---------- full-text selection (chat / deep-read context) ---------- */
+
+	/* derived files are never used as the full-text source */
+	const DERIVED_MD = /\.(zh|bilingual)\.md$|\.精读\.md$|\.对话\.md$/i;
+
+	/* Pick the full-text markdown of the item. By default a .mineru.md file
+	 * wins (it is the canonical MinerU conversion), falling back to the
+	 * largest other markdown (used by deep read). With { mineruOnly: true }
+	 * the fallback is off — chat calls it this way so an item without a
+	 * MinerU conversion gets a "convert first" hint instead of an arbitrary
+	 * note silently used as the paper's full text.
+	 * Returns { path, size, name } or null. */
+	async function pickFullText(inst, opts) {
+		const mineruOnly = !!(opts && opts.mineruOnly);
+		let mineru = null;
+		let best = null;
+		let bestSize = -1;
+		for (const n of (inst.notes || [])) {
+			if (n.kind === 'zotero' || !n.path) continue;
+			if (DERIVED_MD.test(n.path)) continue;
+			let size = -1;
+			try { size = (await IOUtils.stat(n.path)).size; }
+			catch (e) { continue; }
+			const cand = { path: n.path, size, name: n.name || PathUtils.filename(n.path) };
+			if (/\.mineru\.md$/i.test(n.path)) {
+				if (!mineru || size > mineru.size) mineru = cand;
+			}
+			else if (size > bestSize) {
+				bestSize = size;
+				best = cand;
+			}
+		}
+		return mineru || (mineruOnly ? null : best);
+	}
+
 	/* ---------- LLM gateway (OpenAI-compatible chat completions) ---------- */
 
-	async function llmChat({ system, user, temperature = 0.2, onProgress }) {
+	/* Multi-turn chat call with optional SSE streaming.
+	 * onDelta (when given) receives the FULL accumulated text after every
+	 * chunk; pass `signal` (AbortController.signal) to allow cancellation.
+	 * Non-streaming callers keep using llmChat(). */
+	async function llmChatMessages({ system, messages, temperature = 0.2, onDelta, signal }) {
 		const cfg = readConfig();
 		requireLLM(cfg);
 		const url = cfg.aiApiBase + '/chat/completions';
+		const chatMessages = [];
+		if (system) chatMessages.push({ role: 'system', content: system });
+		for (const m of (messages || [])) chatMessages.push({ role: m.role, content: m.content });
+		const wantStream = typeof onDelta === 'function';
 		const body = {
 			model: cfg.aiModel,
-			messages: [
-				{ role: 'system', content: system },
-				{ role: 'user', content: user }
-			],
+			messages: chatMessages,
 			temperature,
-			stream: false
+			stream: wantStream
 		};
 		if (cfg.aiMaxOutputTokens > 0) body.max_tokens = cfg.aiMaxOutputTokens;
-		const controller = new AbortController();
-		const timer = setTimeout(() => controller.abort(), LLM_TIMEOUT_MS);
+		const controller = signal ? null : new AbortController();
+		const timer = controller ? setTimeout(() => controller.abort(), LLM_TIMEOUT_MS) : null;
 		try {
 			const res = await fetch(url, {
 				method: 'POST',
@@ -326,25 +366,76 @@
 					Authorization: 'Bearer ' + cfg.aiApiKey
 				},
 				body: JSON.stringify(body),
-				signal: controller.signal
+				signal: signal || (controller && controller.signal)
 			});
 			if (!res.ok) {
 				const text = await res.text().catch(() => '');
 				throw new Error('LLM 请求失败（HTTP ' + res.status + '）' + (text ? ': ' + text.slice(0, 300) : ''));
 			}
-			const data = await res.json();
-			const content = data && data.choices && data.choices[0]
-				&& data.choices[0].message && data.choices[0].message.content;
-			if (!content) throw new Error('LLM 返回内容为空');
-			return content;
+			const pickContent = (data) => {
+				const content = data && data.choices && data.choices[0]
+					&& data.choices[0].message && data.choices[0].message.content;
+				if (!content) throw new Error('LLM 返回内容为空');
+				return content;
+			};
+			if (!wantStream) {
+				return pickContent(await res.json());
+			}
+			// streaming: SSE unless the server answered plain JSON anyway
+			const ct = (res.headers.get('content-type') || '').toLowerCase();
+			if (!res.body || ct.includes('application/json')) {
+				const content = pickContent(await res.json());
+				onDelta(content);
+				return content;
+			}
+			const reader = res.body.getReader();
+			const dec = new TextDecoder();
+			let buf = '';
+			let full = '';
+			for (;;) {
+				const { done, value } = await reader.read();
+				if (done) break;
+				buf += dec.decode(value, { stream: true });
+				let nl;
+				while ((nl = buf.indexOf('\n')) >= 0) {
+					const line = buf.slice(0, nl).trim();
+					buf = buf.slice(nl + 1);
+					if (!line.startsWith('data:')) continue;
+					const payload = line.slice(5).trim();
+					if (!payload || payload === '[DONE]') continue;
+					try {
+						const j = JSON.parse(payload);
+						const d = j.choices && j.choices[0] && (j.choices[0].delta || j.choices[0].message);
+						if (d && d.content) {
+							full += d.content;
+							onDelta(full);
+						}
+					}
+					catch (e) { /* keepalive / partial line — ignored */ }
+				}
+			}
+			if (!full) throw new Error('LLM 流式返回为空');
+			return full;
 		}
 		catch (e) {
-			if (e && e.name === 'AbortError') throw new Error('LLM 请求超时（10 分钟）');
+			if (e && e.name === 'AbortError') {
+				const err = new Error('LLM 请求已取消');
+				err.aborted = true;
+				throw err;
+			}
 			throw e;
 		}
 		finally {
-			clearTimeout(timer);
+			if (timer) clearTimeout(timer);
 		}
+	}
+
+	async function llmChat({ system, user, temperature = 0.2, onProgress }) {
+		return llmChatMessages({
+			system,
+			messages: [{ role: 'user', content: user }],
+			temperature
+		});
 	}
 
 	/* ---------- markdown block utilities ---------- */
@@ -513,27 +604,13 @@
 
 	async function deepReadCurrent(inst) {
 		if (!inst.item) throw new Error('请先选中一个文献条目');
-		// pick the best available full text: the largest markdown among the
-		// item's notes (prefers .mineru.md), ignoring derived files like
-		// translations and previous deep-read reports
-		const DERIVED = /\.(zh|bilingual)\.md$|\.精读\.md$/i;
-		let bestPath = null;
-		let bestSize = -1;
-		for (const n of (inst.notes || [])) {
-			if (n.kind === 'zotero' || !n.path) continue;
-			if (DERIVED.test(n.path)) continue;
-			try {
-				const st = await IOUtils.stat(n.path);
-				if (st.size > bestSize) {
-					bestSize = st.size;
-					bestPath = n.path;
-				}
-			}
-			catch (e) { /* file missing */ }
-		}
-		if (!bestPath) throw new Error('该条目下没有可用的 Markdown 全文（请先运行 MinerU 转换或关联一篇笔记）');
-		let md = await IOUtils.readUTF8(bestPath);
-		const srcName = PathUtils.filename(bestPath);
+		// pick the best available full text (prefers .mineru.md), ignoring
+		// derived files like translations / previous reports / transcripts
+		const full = await pickFullText(inst);
+		if (!full) throw new Error('该条目下没有可用的 Markdown 全文（请先运行 MinerU 转换或关联一篇笔记）');
+		let md = await IOUtils.readUTF8(full.path);
+		const srcName = full.name;
+		const bestSize = full.size;
 		if (md.length > MAX_DEEPREAD_CHARS) {
 			md = md.slice(0, MAX_DEEPREAD_CHARS) + '\n\n> [MD Notes] 内容过长，超出部分已被截断。';
 			log('deepread: input truncated to ' + MAX_DEEPREAD_CHARS + ' chars');
@@ -550,7 +627,7 @@
 		catch (e) { /* ignore */ }
 		if (!title) title = inst.els && inst.els.title ? inst.els.title.textContent : '论文';
 		const base = await itemBaseName(inst.item);
-		const dir = PathUtils.parent(bestPath);
+		const dir = PathUtils.parent(full.path);
 		const target = PathUtils.join(dir, base + '.精读.md');
 		setStatus(inst, '精读：输入 ' + srcName + '（' + Math.round(bestSize / 1024) + ' KB），生成中…');
 		const result = (await llmChat({
@@ -623,11 +700,17 @@
 		popup.openPopup(anchor, 'after_end', 0, 0, false, false);
 	}
 
-	window.MDNotesAI = {
-		run,
-		toggleMenu,
-		mineruConvert,
-		translateCurrent,
-		deepReadCurrent
-	};
+window.MDNotesAI = {
+	run,
+	toggleMenu,
+	mineruConvert,
+	translateCurrent,
+	deepReadCurrent,
+	// shared helpers for chat.js
+	readConfig,
+	requireLLM,
+	pickFullText,
+	itemBaseName,
+	llmChatMessages
+};
 })();

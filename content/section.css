@@ -153,7 +153,7 @@
 	border-radius: 0;
 }
 
-/* 保存 + AI continue the 阅读/编辑 group (same size/border);
+/* 保存 + AI + AI对话 continue the 阅读/编辑 group (same size/border);
    .dirty on save marks unsaved edits (set from updateStatus) */
 .mdn-toolbar .mdn-act-save {
 	border-radius: 0;
@@ -161,7 +161,27 @@
 }
 
 .mdn-toolbar .mdn-act-ai {
+	border-radius: 0;
+	margin-right: -1px;
+}
+
+.mdn-toolbar .mdn-act-chat {
 	border-radius: 0 var(--mdn-radius) var(--mdn-radius) 0;
+}
+
+/* chat mode: 重载/收起 as framed text buttons instead of mini icons */
+.mdn-toolbar .mdn-tbtext {
+	border: 1px solid var(--mdn-border);
+	padding: 1px 8px;
+	min-height: 22px;
+	min-width: 0;
+	color: var(--mdn-text);
+	font-size: 12px;
+}
+
+.mdn-toolbar .mdn-tbtext:hover {
+	color: var(--mdn-accent);
+	background: var(--mdn-bg-soft);
 }
 
 .mdn-toolbar .mdn-act-save.dirty {
@@ -727,4 +747,239 @@ details.mdn-frontmatter td {
 	font-family: Consolas, "Cascadia Mono", monospace;
 	color: var(--mdn-text);
 	background: var(--mdn-bg-soft);
+}
+
+/* ---------- AI chat panel (content/chat.js) ---------- */
+
+/* the panel replaces list+view+empty inside .mdn-root while open */
+.mdn-chat {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	min-height: 0;
+	flex: 1 1 auto;
+	overflow: hidden;
+	color: var(--mdn-text);
+}
+
+/* the chat panel has no own header row: the note toolbar above (with the
+   AI对话 toggle and the file name) serves as the header; clear/exit live
+   in the bottom foot row */
+
+.mdn-chat-log {
+	flex: 1 1 auto;
+	min-height: 160px;
+	max-height: 420px;
+	overflow: auto;
+	display: flex;
+	flex-direction: column;
+	gap: 7px;
+	border: 1px solid var(--mdn-border);
+	border-radius: var(--mdn-radius);
+	background: var(--mdn-bg-code);
+	padding: 7px 9px;
+	-moz-user-select: text;
+	user-select: text;
+}
+
+/* messages: .mdn-msg-body also carries .mdn-preview for the full markdown
+   typography; the overrides here (later in the file, equal-or-higher
+   specificity) turn it from a document surface into a chat bubble */
+.mdn-msg {
+	border: 1px solid var(--mdn-border);
+	border-radius: var(--mdn-radius);
+	background: var(--mdn-bg-soft);
+	padding: 4px 8px 5px;
+}
+
+.mdn-msg-user {
+	background: var(--mdn-accent-weak);
+	border-color: color-mix(in srgb, var(--mdn-accent) 40%, var(--mdn-border));
+}
+
+.mdn-chat .mdn-msg-body {
+	max-height: none;
+	background: transparent;
+	border: none;
+	border-radius: 0;
+	padding: 0;
+	margin: 0;
+	font-size: 12.5px;
+	line-height: 1.55;
+}
+
+.mdn-chat .mdn-msg-body > :first-child {
+	margin-top: 0;
+}
+
+.mdn-chat .mdn-msg-body > :last-child {
+	margin-bottom: 0;
+}
+
+.mdn-reader-pane .mdn-chat .mdn-msg-body {
+	font-size: 13px;
+}
+
+.mdn-msg-who {
+	font-size: 10px;
+	font-weight: 600;
+	color: var(--mdn-text-dim);
+	margin-bottom: 2px;
+	letter-spacing: 0.02em;
+}
+
+.mdn-msg-user .mdn-msg-who {
+	color: var(--mdn-accent);
+}
+
+.mdn-msg-body.mdn-chat-pending {
+	color: var(--mdn-text-dim);
+	font-style: italic;
+	white-space: pre-wrap;
+}
+
+.mdn-msg-body.mdn-chat-error {
+	color: var(--mdn-danger);
+	white-space: pre-wrap;
+}
+
+.mdn-chat-empty {
+	color: var(--mdn-text-dim);
+	font-size: 11px;
+	line-height: 1.5;
+	text-align: center;
+	padding: 18px 8px;
+}
+
+.mdn-chat-input-row {
+	display: flex;
+	align-items: flex-end;
+	gap: 4px;
+	flex: none;
+}
+
+.mdn-chat-input {
+	flex: 1 1 auto;
+	box-sizing: border-box;
+	min-height: 44px;
+	max-height: 140px;
+	height: 44px;
+	resize: none;
+	border: 1px solid var(--mdn-border);
+	border-radius: var(--mdn-radius);
+	background: var(--mdn-bg-code);
+	color: var(--mdn-text);
+	font: inherit;
+	font-size: 12px;
+	line-height: 1.45;
+	padding: 5px 8px;
+	-moz-user-select: text;
+	user-select: text;
+}
+
+.mdn-chat-input:focus {
+	outline: none;
+	border-color: var(--mdn-accent);
+}
+
+.mdn-chat-input:disabled {
+	opacity: 0.6;
+}
+
+.mdn-chat-send {
+	flex: none;
+	min-width: 52px;
+	min-height: 44px;
+	font-weight: 600;
+}
+
+.mdn-chat-send.mdn-chat-stop {
+	color: var(--mdn-danger);
+	border-color: var(--mdn-danger);
+}
+
+.mdn-chat-foot-row {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	flex: none;
+}
+
+.mdn-chat-ctx {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	font-size: 10.5px;
+	color: var(--mdn-text-dim);
+	overflow: hidden;
+	white-space: nowrap;
+	cursor: pointer;
+	-moz-user-select: none;
+	user-select: none;
+}
+
+.mdn-chat-ctx input[type="checkbox"] {
+	margin: 0;
+	flex: none;
+}
+
+.mdn-chat-ctx-name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	max-width: 46vw;
+}
+
+/* the item has no .mineru.md full text — the "convert first" hint */
+.mdn-chat-ctx-name.mdn-chat-ctx-missing {
+	color: var(--mdn-warn);
+	font-weight: 600;
+}
+
+.mdn-chat-spacer {
+	flex: 1 1 auto;
+}
+
+/* bottom-row buttons all share the same framed look as 转为笔记 */
+.mdn-chat-footbtn {
+	flex: none;
+	font-size: 11px;
+}
+
+.mdn-chat-save {
+	flex: none;
+	font-size: 11px;
+	font-weight: 600;
+}
+
+/* result / error line of the chat panel (save feedback lives here because
+   the note pane's own status bar sits outside the swapped content area) */
+.mdn-chat-status {
+	flex: none;
+	min-height: 14px;
+	font-size: 10.5px;
+	color: var(--mdn-accent);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.mdn-chat-status.mdn-chat-status-err {
+	color: var(--mdn-danger);
+}
+
+/* reader pane: the chat takes over the whole pane height */
+.mdn-reader-pane .mdn-chat {
+	flex: 1 1 auto;
+	min-height: 0;
+}
+
+.mdn-reader-pane .mdn-chat-log {
+	flex: 1 1 auto;
+	min-height: 0;
+	max-height: none;
+	background: var(--mdn-bg-view);
+}
+
+.mdn-reader-pane .mdn-chat-input {
+	background: var(--mdn-bg-view);
 }

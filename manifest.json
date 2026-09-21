@@ -1,10 +1,10 @@
 {
 	"manifest_version": 2,
 	"name": "SideMark for Zotero",
-	"version": "1.0.1",
-	"description": "Read and edit Markdown notes linked to Zotero items in the item pane and PDF reader sidebar. GFM, KaTeX, Mermaid. AI: online MinerU PDF→Markdown conversion, LLM translation (Chinese/bilingual) and deep-read reports.",
+	"version": "1.1.0",
+	"description": "Read and edit Markdown notes linked to Zotero items in the item pane and PDF reader sidebar. GFM, KaTeX, Mermaid. AI: online MinerU PDF→Markdown conversion, streaming AI chat grounded in the paper's full text (transcripts saved as MD notes), LLM translation (Chinese/bilingual) and deep-read reports.",
 	"homepage_url": "https://github.com/wuok0618/zotero-sidemark",
-	"author": "wuok",
+	"author": "wuok0618",
 	"icons": {
 		"48": "content/icons/mdnotes-48.png",
 		"96": "content/icons/mdnotes-96.png"

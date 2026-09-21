@@ -40,6 +40,13 @@ A Zotero 7 / 8 / 9 / 10 plugin (bootstrapped, no framework dependencies).
 - Image localization: copy externally referenced images into the note folder and rewrite them as relative paths
 - English and Chinese UI, following Zotero's language
 
+**AI features** (after configuring the API in Settings → SideMark)
+
+- MinerU conversion: parse the item's PDF online into an illustrated Markdown note and attach it to the item
+- Translation: render the current note into Chinese or bilingual Chinese-English
+- AI deep-read: a structured Chinese deep-read report with a Mermaid mindmap
+- **AI chat**: the "AI对话" toolbar button swaps the note view for a chat panel grounded in the paper's full text (the MinerU conversion by default); replies stream in and render as Markdown, and "Save as note" writes the transcript to `<citekey>.对话.md` on the item
+
 ## Why Markdown
 
 Plain text, single file, no lock-in: easy to version with Git, edit bidirectionally with Obsidian, and read/write directly by AI tools (LLM chats, agent workflows, RAG pipelines). SideMark keeps your research notes alive both inside Zotero and on your own file system.
@@ -62,8 +69,8 @@ Plain text, single file, no lock-in: easy to version with Git, edit bidirectiona
 
 ```bash
 git clone https://github.com/wuok0618/zotero-sidemark.git
-cd md-notes-zotero
-python build.py        # packages dist/md-notes-<version>.xpi
+cd zotero-sidemark
+python build.py        # packages dist/sidemark-<version>.xpi
 node --check content/core.js   # optional syntax check
 ```
 
@@ -73,7 +80,17 @@ Release flow: bump the version in `manifest.json` → `python build.py` → crea
 
 ## Changelog
 
-### 1.0.1 (current)
+### 1.1.0 (current)
+
+- Added "AI chat": a new toolbar button (right of the AI menu) swaps the note view for a chat panel
+  - The MinerU full text (`.mineru.md`) is attached as context by default (toggleable); falls back to the largest markdown
+  - Streaming output (OpenAI-compatible SSE); the Send button becomes Stop while generating; history is remembered per item
+  - Replies render through the full Markdown pipeline: tables / KaTeX / Mermaid / code highlighting
+  - "Save as note" (bottom right): writes the transcript with frontmatter (title / tags / model / date / `zotero://select` link) as `<citekey>.对话.md` and links it to the item
+- The "AI" menu is renamed "AI笔记"; chat attaches context only when a MinerU full text (`.mineru.md`) exists and prompts to convert otherwise (interaction design references [llm-for-zotero](https://github.com/yilewang/llm-for-zotero) and [zotero-AI-Butler](https://github.com/steven-jianhao-li/zotero-AI-Butler), with thanks)
+- Refactor: deep read and chat share the full-text picker (`pickFullText`) and the streaming multi-turn LLM gateway (`llmChatMessages`)
+
+### 1.0.1
 
 - Added "MinerU: convert this PDF to MD note" — MinerU online API integration; design references [Mktero](https://github.com/tenglvjun/mktero) (MIT License)
 - Added "Translate note" — LLM translation into Chinese or bilingual via any OpenAI-compatible endpoint
@@ -87,6 +104,7 @@ Release flow: bump the version in `manifest.json` → `python build.py` → crea
 ## Acknowledgments
 
 - [Mktero](https://github.com/tenglvjun/mktero) (MIT License) — the MinerU online integration's API design references this project
+- [llm-for-zotero](https://github.com/yilewang/llm-for-zotero) and [zotero-AI-Butler](https://github.com/steven-jianhao-li/zotero-AI-Butler) — the v1.1.0 "AI chat" feature (multi-turn Q&A grounded in the paper's full text, transcript-to-MD-note) takes interaction-design cues from these two projects
 - Bundled libraries: [marked](https://github.com/markedjs/marked), [KaTeX](https://github.com/KaTeX/KaTeX), [highlight.js](https://github.com/highlightjs/highlight.js), [mermaid](https://github.com/mermaid-js/mermaid)
 
 ## License

@@ -81,7 +81,9 @@
 		localize: '本地化图片：把笔记引用的外部图片复制到笔记目录的 images/ 下并改写为相对路径',
 		localized: '已本地化 %N 张图片 → images/',
 		nothingToLocalize: '没有需要本地化的图片',
-		zoteroNote: 'Zotero 笔记'
+		zoteroNote: 'Zotero 笔记',
+		chatTitle: 'AI 对话：基于本文全文的多轮问答，可把对话存为 MD 笔记',
+		closeShort: '收起'
 	} : {
 		newNote: 'New note',
 		attach: 'Link existing note',
@@ -115,7 +117,9 @@
 		localize: 'Localize images: copy external images into the note\'s images/ folder and rewrite the references as relative paths',
 		localized: 'Localized %N image(s) -> images/',
 		nothingToLocalize: 'No images to localize',
-		zoteroNote: 'Zotero note'
+		zoteroNote: 'Zotero note',
+		chatTitle: 'AI chat: multi-turn Q&A on this paper, save the transcript as a MD note',
+		closeShort: 'Hide'
 	};
 
 	/* ---------------- small utils ---------------- */
@@ -368,7 +372,10 @@
 		btnSave.dataset.mdnAct = 'save';
 		const btnAI = h(doc, 'button', 'mdn-act-ai');
 		btnAI.dataset.mdnAct = 'ai-menu';
-		btnAI.textContent = 'AI';
+		btnAI.textContent = 'AI笔记';
+		const btnChat = h(doc, 'button', 'mdn-act-chat');
+		btnChat.dataset.mdnAct = 'ai-chat';
+		btnChat.textContent = 'AI对话';
 		const title = h(doc, 'span', 'mdn-title');
 		const btnReload = h(doc, 'button', 'mdn-mini mdn-act-reload');
 		btnReload.dataset.mdnAct = 'reload';
@@ -376,7 +383,7 @@
 		const btnLocalize = h(doc, 'button', 'mdn-mini mdn-act-localize');
 		btnLocalize.dataset.mdnAct = 'localize';
 		btnLocalize.textContent = '\u2913';
-		toolbar.append(btnRead, btnEdit, btnSave, btnAI, title, btnReload, btnLocalize);
+		toolbar.append(btnRead, btnEdit, btnSave, btnAI, btnChat, title, btnReload, btnLocalize);
 		if (kind === 'reader') {
 			// create / link right in the toolbar (the empty state is no longer
 			// reachable once notes exist)
@@ -404,7 +411,14 @@
 		splitToggle.textContent = '\u25EB';
 		editorWrap.append(editor, preview2, splitToggle);
 		const preview = h(doc, 'div', 'mdn-preview');
-		view.append(toolbar, status, editorWrap, preview);
+
+		// AI chat panel (built by content/chat.js on first open); lives inside
+		// the view BELOW the toolbar — the toolbar (with the AI对话 toggle)
+		// and the note picker stay visible while the chat is open
+		const chat = h(doc, 'div', 'mdn-chat');
+		chat.hidden = true;
+
+		view.append(toolbar, status, editorWrap, preview, chat);
 
 		const empty = h(doc, 'div', 'mdn-empty');
 		empty.hidden = true;
@@ -442,8 +456,11 @@
 			btnReload: q('.mdn-act-reload'),
 			btnSave: q('.mdn-act-save'),
 			btnAI: q('.mdn-act-ai'),
+			btnChat: q('.mdn-act-chat'),
+			chat: q('.mdn-chat'),
 			btnNew: q('.mdn-act-new'),
 			btnAttach: q('.mdn-act-attach'),
+			btnClose: q('.mdn-act-close'),
 			btnLocalize: q('.mdn-act-localize')
 		};
 		applyI18n(inst);
@@ -458,6 +475,7 @@
 		e.btnSave.textContent = STR.saveBtn;
 		e.btnSave.title = STR.saveTitle;
 		if (e.btnAI) e.btnAI.title = STR.aiTitle;
+		if (e.btnChat) e.btnChat.title = STR.chatTitle;
 		if (e.btnNew) e.btnNew.title = STR.newNote;
 		if (e.btnAttach) e.btnAttach.title = STR.attach;
 		if (e.btnLocalize) e.btnLocalize.title = STR.localize;
@@ -561,6 +579,15 @@
 		inst.disposed = true;
 		clearTimeout(inst.saveTimer);
 		clearTimeout(inst.previewTimer);
+		// abort any in-flight chat request owned by this instance
+		if (inst.chatByItem) {
+			for (const st of inst.chatByItem.values()) {
+				if (st.controller) {
+					try { st.controller.abort(); }
+					catch (e) { /* ignore */ }
+				}
+			}
+		}
 		if (inst.notifierID) Zotero.Notifier.unregisterObserver(inst.notifierID);
 		observedBodies.delete(inst.body);
 		instances.delete(inst.body);
@@ -570,11 +597,58 @@
 	/* ---------------- UI state ---------------- */
 
 	function showPane(inst, pane) {
-		// pane: 'view' | 'empty'
+		// pane: 'view' | 'empty' | 'chat'
 		const e = inst.els;
+		if (pane === 'chat' || inst.chatMode) {
+			// chat swaps only the content area BELOW the toolbar: the note
+			// picker and the toolbar (with the AI对话 toggle) stay visible.
+			// A refreshNotes()/openNote() completing while the chat is open
+			// (boot race, transcript save, notifier event) lands here with
+			// pane 'view'/'empty' and must keep the chat visible.
+			e.view.hidden = false;
+			e.empty.hidden = true;
+			if (e.select) e.select.hidden = inst.kind !== 'reader';
+			e.preview.hidden = true;
+			e.editorWrap.hidden = true;
+			e.chat.hidden = false;
+			setToolbarForChat(inst, true);
+			return;
+		}
+		e.chat.hidden = true;
 		e.view.hidden = pane !== 'view';
 		e.empty.hidden = pane !== 'empty';
 		if (e.select) e.select.hidden = !(pane === 'view' && inst.kind === 'reader');
+		setToolbarForChat(inst, false);
+	}
+
+	/* chat mode trims the toolbar: 新建 / 关联 / 图片本地化 / 重载 act on the
+	 * note file and make no sense while chatting, so they hide; 收起 becomes
+	 * a framed text button to match the row's button style */
+	function setToolbarForChat(inst, chat) {
+		const e = inst.els;
+		if (e.btnLocalize) e.btnLocalize.hidden = chat;
+		if (e.btnNew) e.btnNew.hidden = chat;
+		if (e.btnAttach) e.btnAttach.hidden = chat;
+		if (e.btnReload) e.btnReload.hidden = chat;
+		if (e.btnClose) {
+			e.btnClose.classList.toggle('mdn-mini', !chat);
+			e.btnClose.classList.toggle('mdn-tbtext', chat);
+			e.btnClose.textContent = chat ? STR.closeShort : '\u00D7';
+		}
+	}
+
+	/* AI chat mode is owned by content/chat.js; core only swaps the panes.
+	 * Closing goes through updateList() + setMode() so the toolbar layout and
+	 * the note content area (preview/editor) are restored by the same logic
+	 * that lays them out everywhere else. */
+	function setChatMode(inst, on) {
+		inst.chatMode = !!on;
+		if (inst.els.btnChat) inst.els.btnChat.classList.toggle('active', inst.chatMode);
+		if (inst.chatMode) showPane(inst, 'chat');
+		else {
+			updateList(inst);
+			setMode(inst, inst.mode || 'preview', { silent: true });
+		}
 	}
 
 	function showEmpty(inst) {
@@ -582,6 +656,15 @@
 	}
 
 	function setMode(inst, mode, opts) {
+		// explicit 阅读/编辑 (or any openNote that lands here) exits the chat
+		// overlay first, so note content and chat never show at the same time
+		if (inst.chatMode) {
+			inst.chatMode = false;
+			if (inst.els.btnChat) inst.els.btnChat.classList.remove('active');
+			inst.chatUi = null;
+			inst.els.chat.textContent = '';
+			inst.els.chat.hidden = true;
+		}
 		inst.mode = mode;
 		const e = inst.els;
 		e.btnRead.classList.toggle('active', mode === 'preview');
@@ -1189,6 +1272,10 @@
 				if (window.MDNotesAI) window.MDNotesAI.toggleMenu(inst, btn);
 				else updateStatus(inst, '[AI] 模块未加载');
 			}
+			else if (act === 'ai-chat') {
+				if (window.MDNotesChat) window.MDNotesChat.toggle(inst);
+				else updateStatus(inst, '[AI] 对话模块未加载');
+			}
 		}
 		catch (e) {
 			logError('action "' + act + '" failed', e);
@@ -1609,6 +1696,8 @@
 			if (!inst || inst.disposed || !props.item) return;
 			inst.item = props.item;
 			await refreshNotes(inst);
+			// the chat panel follows the item switches too
+			if (inst.chatMode && window.MDNotesChat) window.MDNotesChat.onItemChanged(inst);
 		},
 
 		async toggle(props) {
@@ -1670,7 +1759,9 @@
 		// internals used by ai.js
 		_attachNote: attachNote,
 		_setStatus: (inst, msg) => updateStatus(inst, msg),
-		_openNote: (inst, ref) => openNote(inst, ref)
+		_openNote: (inst, ref) => openNote(inst, ref),
+		// chat mode switching (content/chat.js drives it)
+		_setChatMode: setChatMode
 	}, hooks);
 
 	/* one-shot mermaid pipeline self-test, 5s after window load: exercises

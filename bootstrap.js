@@ -65,6 +65,7 @@ function loadIntoWindow(win) {
 		Services.scriptloader.loadSubScript(rootURI + 'content/renderer.js', win);
 		Services.scriptloader.loadSubScript(rootURI + 'content/core.js', win);
 		Services.scriptloader.loadSubScript(rootURI + 'content/ai.js', win);
+		Services.scriptloader.loadSubScript(rootURI + 'content/chat.js', win);
 		win.MDNotesCore.onWindowLoaded && win.MDNotesCore.onWindowLoaded();
 
 		// inject stylesheets at the window level so both the item-pane section

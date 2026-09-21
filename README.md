@@ -40,6 +40,13 @@
 - 图片本地化：把笔记引用的外部图片复制到笔记目录 `images/` 并改写为相对路径
 - 中英双语界面，跟随 Zotero 语言
 
+**AI 功能**（设置 → SideMark 配置 API 后可用）
+
+- MinerU 转换：把本文 PDF 在线解析为带图片的 Markdown 笔记并挂载到条目下
+- 翻译：当前笔记译为中文或中英对照
+- AI 精读：基于笔记全文生成结构化中文精读报告（含 Mermaid 思维图）
+- **AI 对话**：工具栏「AI对话」按钮把笔记展示区切换为对话窗口，默认携带 MinerU 全文作为上下文进行多轮问答；流式输出，回复按 Markdown 渲染；右下「转为笔记」把对话历史保存为 `<citekey>.对话.md` 并挂载到条目下
+
 ## 为什么是 Markdown
 
 纯文本、单文件、无锁定格式：便于 Git 版本管理与 Obsidian 等工具的双向编辑，也便于各类 AI 工具（LLM 对话、Agent 工作流、RAG 管线）直接读写。SideMark 让文献笔记同时活在 Zotero 里和你的文件系统上。
@@ -62,8 +69,8 @@
 
 ```bash
 git clone https://github.com/wuok0618/zotero-sidemark.git
-cd md-notes-zotero
-python build.py        # 打包为 dist/md-notes-<version>.xpi
+cd zotero-sidemark
+python build.py        # 打包为 dist/sidemark-<version>.xpi
 node --check content/core.js   # 可选：语法检查
 ```
 
@@ -73,7 +80,17 @@ node --check content/core.js   # 可选：语法检查
 
 ## 更新记录
 
-### 1.0.1（当前）
+### 1.1.0（当前）
+
+- 新增「AI 对话」：笔记面板工具栏新按钮（AI 菜单右侧），点击后笔记展示区切换为对话窗口
+  - 默认把 MinerU 转出的全文（`.mineru.md`）作为上下文附带，可勾选关闭；无 MinerU 结果时自动选用最大的 Markdown 全文
+  - 流式输出（OpenAI 兼容接口 SSE），生成中「发送」变为「停止」；对话历史按条目记忆
+  - 回复经完整 Markdown 管线渲染：表格 / KaTeX 公式 / Mermaid 图 / 代码高亮
+  - 右下「转为笔记」：把对话历史（含 frontmatter：标题 / 标签 / 模型 / 日期 / `zotero://select` 回链）保存为 `<citekey>.对话.md` 并挂载到条目下
+- 「AI」菜单更名为「AI笔记」；对话功能仅在条目存在 MinerU 全文（`.mineru.md`）时附带上下文，否则提示先转换（交互设计参考了 [llm-for-zotero](https://github.com/yilewang/llm-for-zotero) 与 [zotero-AI-Butler](https://github.com/steven-jianhao-li/zotero-AI-Butler)，特此致谢）
+- 重构：精读与对话共用全文选取（`pickFullText`）与多轮流式 LLM 网关（`llmChatMessages`）
+
+### 1.0.1
 
 - 新增「MinerU：将本文 PDF 转为 MD 笔记」：调用 MinerU 在线解析接口，产出带图片的 Markdown 并挂载到条目下。该功能的接口调用设计参考了 [Mktero](https://github.com/tenglvjun/mktero)（MIT License）
 - 新增「翻译当前笔记」：调用 LLM 将笔记译为中文或中英对照（OpenAI 兼容接口，DeepSeek / OpenAI / 本地模型均可）
@@ -88,6 +105,7 @@ node --check content/core.js   # 可选：语法检查
 ## 致谢
 
 - [Mktero](https://github.com/tenglvjun/mktero)（MIT License）—— 本插件的 MinerU 在线转换集成在接口调用设计上参考了该项目
+- [llm-for-zotero](https://github.com/yilewang/llm-for-zotero)、[zotero-AI-Butler](https://github.com/steven-jianhao-li/zotero-AI-Butler) —— v1.1.0「AI 对话」功能（文献全文上下文的多轮问答、对话转 MD 笔记）在交互设计上参考了这两个项目
 - 内置的第三方库：[marked](https://github.com/markedjs/marked)、[KaTeX](https://github.com/KaTeX/KaTeX)、[highlight.js](https://github.com/highlightjs/highlight.js)、[mermaid](https://github.com/mermaid-js/mermaid)
 
 ## 许可
