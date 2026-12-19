@@ -430,6 +430,13 @@
 		const attachBtn = h(doc, 'button', 'mdn-attach');
 		attachBtn.dataset.mdnAct = 'attach';
 		emptyActions.append(newBtn, attachBtn);
+		if (kind === 'reader') {
+			const hide = h(doc, 'button', 'mdn-hide-empty');
+			hide.dataset.mdnAct = 'close-pane';
+			hide.textContent = STR.closeShort;
+			hide.title = STR.closePane;
+			emptyActions.append(hide);
+		}
 		empty.append(emptyText, emptyHint, emptyActions);
 
 		root.append(list, select, view, empty);
@@ -1575,7 +1582,8 @@
 			const tabs = (window.Zotero_Tabs && window.Zotero_Tabs._tabs) || [];
 			const sel = window.Zotero_Tabs && window.Zotero_Tabs.selectedID;
 			const tab = tabs.find((x) => x.id === sel);
-			show = !!(tab && String(tab.type).startsWith('reader') && closedPanes.has(sel));
+			show = !!(tab && String(tab.type).startsWith('reader') && closedPanes.has(sel)
+				&& getPrefBool('readerPane', true));
 			btn.hidden = !show;
 		}
 		catch (e) { /* button is cosmetic; never break tab handling */ }

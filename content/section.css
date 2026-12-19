@@ -314,6 +314,8 @@
 
 .mdn-empty-actions {
 	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
 	gap: 6px;
 	margin-top: 4px;
 }
@@ -634,6 +636,14 @@ pre.mdn-mermaid-failed {
 .mdn-reader-pane .mdn-empty {
 	flex: 1 1 auto;
 	justify-content: center;
+}
+
+.mdn-reader-pane .mdn-toolbar {
+	flex-wrap: wrap;
+}
+
+.mdn-reader-pane .mdn-act-close {
+	flex-shrink: 0;
 }
 
 /* splitter between the PDF and the note pane */

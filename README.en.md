@@ -62,8 +62,10 @@ Plain text, single file, no lock-in: easy to version with Git, edit bidirectiona
 1. Open the "Markdown notes" panel in the item pane or the PDF reader sidebar
 2. "+" creates a note from the template, "⚓" links an existing `.md` file
 3. "Read" toggles the rendered view, "Edit" the source view; save with the Save button or `Ctrl+S`
-4. After closing the note pane, reopen it with the icon button in the tab bar
+4. Click **Hide** in an empty reader pane or **×** in the note toolbar to close it. The icon in the tab bar reopens it.
 5. Point Obsidian at the note folder for two-way editing; pull external changes with "↻ Reload from disk"
+
+To use Zotero’s context pane instead of a separate column, turn off **Settings → SideMark → Open a separate notes pane in the reader** and reopen the PDF. For PDFs with a parent item, click **Markdown Notes** in the right-hand context pane. The separate pane remains enabled by default.
 
 ## Development
 
