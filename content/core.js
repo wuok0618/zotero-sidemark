@@ -904,7 +904,7 @@
 		for (const other of getAllInstances()) {
 			if (other === inst || other.disposed || !other.item) continue;
 			if (other.item.id !== itemID) continue;
-			if (other.current === inst.current) continue;
+			if (other.current === inst.current || other.dirty) continue;
 			other.needLoad = false;
 			const ref = resolveNoteRef(inst.current);
 			if (ref) {
@@ -922,36 +922,68 @@
 		return out;
 	}
 
-	async function saveNote(inst) {
-		if (!inst.current) return;
-		if (inst.currentKind === 'zotero' && inst.currentNoteItem) {
-			updateStatus(inst, STR.saving);
+	// Refresh only views of the saved note. Reopening a note here would also
+	// switch other views, reset their editors and leave their chat mode.
+	function notifyOtherViews(source, path, content, mtime) {
+		for (const peer of getAllInstances()) {
+			if (peer === source || peer.disposed || peer.current !== path) continue;
 			try {
-				inst.currentNoteItem.setNote(inst.content);
-				await inst.currentNoteItem.saveTx();
-				inst.dirty = false;
-				inst.lastSavedAt = Date.now();
-				updateStatus(inst);
-				notifyOtherViews(inst, inst.current);
+				if (peer.dirty) {
+					if (peer.content !== content) peer.externalChanged = true;
+					updateStatus(peer);
+					continue;
+				}
+				peer.mtime = mtime;
+				if (peer.content === content) continue;
+				peer.content = content;
+				peer.lastSavedAt = Date.now();
+				if (peer.mode === 'edit') peer.els.editor.value = content;
+				updateStatus(peer);
+				if (!peer.chatMode) {
+					const preview = peer.mode === 'edit' ? renderPreview2(peer) : renderPreviewMain(peer);
+					preview.catch(e => logError('refresh peer preview failed', e));
+				}
 			}
 			catch (e) {
-				logError('zotero note save failed', e);
-				updateStatus(inst, '[SideMark] ' + STR.failed + ': ' + e.message);
+				logError('refresh peer failed', e);
+			}
+		}
+	}
+
+	async function saveNote(inst) {
+		const { current: path, content, currentNoteItem: note } = inst;
+		if (!path) return;
+		const isZotero = inst.currentKind === 'zotero' && note;
+		updateStatus(inst, STR.saving);
+		try {
+			if (isZotero) {
+				note.setNote(content);
+				await note.saveTx();
+			}
+			else {
+				await IOUtils.writeUTF8(path, content);
+			}
+		}
+		catch (e) {
+			logError('note save failed', e);
+			if (!inst.disposed && inst.current === path) {
+				inst.dirty = true;
+				updateStatus(inst, '[SideMark] ' + (isZotero ? STR.failed : 'save error') + ': ' + e.message);
 			}
 			return;
 		}
-		updateStatus(inst, STR.saving);
-		try {
-			await IOUtils.writeUTF8(inst.current, inst.content);
-			inst.mtime = (await IOUtils.stat(inst.current)).lastModified;
-			inst.dirty = false;
+		let mtime = 0;
+		if (!isZotero) {
+			try { mtime = (await IOUtils.stat(path)).lastModified; }
+			catch (e) { logError('stat after saving failed', e); }
+		}
+		if (!inst.disposed && inst.current === path) {
+			inst.mtime = mtime;
+			inst.dirty = inst.content !== content;
 			inst.lastSavedAt = Date.now();
 			updateStatus(inst);
-			notifyOtherViews(inst, inst.current);
 		}
-		catch (e) {
-			updateStatus(inst, '[SideMark] save error: ' + e.message);
-		}
+		notifyOtherViews(inst, path, content, mtime);
 	}
 
 	async function checkExternal(inst) {
