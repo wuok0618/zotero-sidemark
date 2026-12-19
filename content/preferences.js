@@ -29,6 +29,8 @@ var MDNotesPrefs = {
 		'mdn-pref-hint-aibase': 'e.g. https://api.deepseek.com — defaults to DeepSeek when left empty.',
 		'mdn-pref-hint-aimodel': 'e.g. deepseek-chat / gpt-4o-mini',
 		'mdn-pref-hint-aikey': 'The actions stay disabled until configured; you will be prompted to fill this in.',
+		'mdn-pref-reader-pane': 'Open a separate notes pane in the reader',
+		'mdn-pref-reader-hint': 'Reopen the PDF to apply. For PDFs attached to a parent item, you can also use Markdown Notes in the reader’s context pane.',
 		'mdn-pref-split': 'Show split live preview while editing',
 		'mdn-pref-browse': 'Browse…'
 	},
